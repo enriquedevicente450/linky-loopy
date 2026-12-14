@@ -190,7 +190,17 @@ class Levels:
                 elif self.level[j+2][i+1][0] == "0":
                     allowed_tiles = allowed_tiles & self.zero_bit3
 
-                self.level[j+1][i+1] = random.choice(list(allowed_tiles))
+                allowed_tiles = list(allowed_tiles)
+
+                # APPLUY WEIGHT TO SPECIFIC WANTED TILES 
+                for tile in allowed_tiles.copy():
+                    if tile not in ["0001","0010","0100","1000"]:  #give less weight to less wanted tiled
+                        allowed_tiles.append(tile)
+                if "0000" in allowed_tiles:
+                    allowed_tiles.extend(["0000","0000"])  #add weight to more wanted tiles
+
+                    
+                self.level[j+1][i+1] = random.choice(allowed_tiles)
 
         return self.level
     
@@ -295,12 +305,13 @@ def circle_anim(pos, radius, color):
 level = Levels()
 
 def new_level(level_num):
-    global current_level_number, solved_current_level, scramble, current_level, min_moves
+    global current_level_number, solved_current_level, scramble, current_level, moves, min_moves
     
     current_level_number = level_num   #e.g. 1
     solved_current_level = level.get_level(current_level_number)   #e.g. [['0110', '0011'], ['1100', '1001']] -> should not change when updated
     scramble = level.scramble_level(solved_current_level)  #e.g. [[1, 0], [2, 0]]  -> OG scramble, not updated
     current_level = level.apply_scramble(solved_current_level, scramble)  #e.g. [['1100', '1100'], ['0110', '1001']]
+    moves = 0
     min_moves = sum((4 - j) % 4 for i in scramble for j in i)  #e.g. 12 -> minimum possible moves to solve  (not works for lines)
 
 def end_level_anim(color, next_color):
@@ -391,6 +402,7 @@ while running:
                 if tile_rect.collidepoint(pg.mouse.get_pos()):
                     if not level.is_level_solved(solved_current_level,current_level):
                         current_level[y][x] = current_level[y][x][1:] + current_level[y][x][:1]
+                        moves += 1
                         min_moves -= 1
             
     
@@ -399,7 +411,7 @@ while running:
     
     circle_anim(pos, radius1, (max(circle_color1[0] - darken_color_amount, 0), max(circle_color1[1]- darken_color_amount, 0), max(circle_color1[2] - darken_color_amount, 0)))
     level.update_level_display(current_level)
-    level.update_text(min_moves, current_level_number+1)
+    level.update_text(moves, current_level_number+1)
     circle_anim(pos, radius2, circle_color2)
     
     background.smooth_color_change(frame_counter)
